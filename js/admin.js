@@ -540,7 +540,9 @@ function switchAdminTab(tab) {
   }
 }
 
-function logout() {
+async function logout() {
+  await window.MenuApi.logout().catch(() => {});
+
   document.body.classList.remove("admin-authenticated");
 
   setSidebarOpen(false);
@@ -550,48 +552,157 @@ function logout() {
   window.showPage("home");
 }
 
-// Login panel admin
-adminElements.loginForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
+// Login panel admin menggunakan email & password (Laravel Sanctum token)
+async function handleAdminLogin() {
+  if (!adminElements.loginForm.reportValidity()) {
+    return;
+  }
 
   clearFeedback(adminElements.loginFeedback);
 
   const formData = new FormData(adminElements.loginForm);
 
-  const username = String(formData.get("username") || "").trim();
+  const email = String(formData.get("email") || "").trim();
+  const password = String(formData.get("password") || "");
 
-  const submitButton = adminElements.loginForm.querySelector(
-    'button[type="submit"]',
-  );
+  const submitButton = document.querySelector("#admin-login-submit");
 
   submitButton.disabled = true;
-  submitButton.textContent = "Memuat data...";
+  submitButton.textContent = "Memverifikasi...";
 
-  const success = await loadProducts(true);
+  try {
+    const authData = await window.MenuApi.login(email, password);
 
-  if (!success) {
+    if (authData?.user?.role !== "admin") {
+      await window.MenuApi.logout().catch(() => {});
+      throw new Error(
+        "Akses ditolak. Akun ini tidak memiliki kewenangan Admin.",
+      );
+    }
+
+    const success = await loadProducts(true);
+
+    if (!success) {
+      throw new Error(
+        "Login berhasil, tetapi data menu gagal dimuat dari server.",
+      );
+    }
+
+    // Hanya tawarkan simpan sandi jika login benar-benar berhasil
+    if (window.PasswordCredential) {
+      try {
+        const cred = new window.PasswordCredential({
+          id: email,
+          password,
+          name: authData.user.name || email,
+        });
+        await navigator.credentials.store(cred);
+      } catch {
+        // Abaikan jika browser menolak/tidak mendukung
+      }
+    }
+
+    setAuthenticated(authData.user.name || authData.user.email || email);
+
+    window.showPage("admin-dashboard");
+
+    switchAdminTab("overview");
+
+    window.setTimeout(() => {
+      adminElements.loginForm.reset();
+      const pwdInput = document.querySelector("#admin-password-input");
+      if (pwdInput) pwdInput.style.webkitTextSecurity = "disc";
+    }, 0);
+  } catch (error) {
     setFeedback(
       adminElements.loginFeedback,
-      "Tidak dapat membuka panel admin karena data menu gagal dimuat.",
+      error.message || "Login gagal. Periksa email dan password Anda.",
     );
-
+  } finally {
     submitButton.disabled = false;
-    submitButton.textContent = "Masuk ke panel";
-
-    return;
+    submitButton.textContent = "Login";
   }
+}
 
-  setAuthenticated(username);
+document
+  .querySelector("#admin-toggle-password")
+  ?.addEventListener("click", () => {
+    const pwdInput = document.querySelector("#admin-password-input");
+    const toggleBtn = document.querySelector("#admin-toggle-password");
+    if (!pwdInput || !toggleBtn) return;
 
-  adminElements.loginForm.reset();
+    const isHidden = pwdInput.style.webkitTextSecurity !== "none";
+    pwdInput.style.webkitTextSecurity = isHidden ? "none" : "disc";
+    toggleBtn.setAttribute("aria-pressed", String(isHidden));
+    toggleBtn.setAttribute(
+      "aria-label",
+      isHidden ? "Sembunyikan password" : "Lihat password",
+    );
+    toggleBtn.setAttribute(
+      "title",
+      isHidden ? "Sembunyikan password" : "Lihat password",
+    );
+    toggleBtn.style.color = isHidden ? "#111827" : "#6b7280";
+  });
 
-  window.showPage("admin-dashboard");
+document
+  .querySelector("#admin-login-submit")
+  ?.addEventListener("click", handleAdminLogin);
 
-  switchAdminTab("overview");
-
-  submitButton.disabled = false;
-  submitButton.textContent = "Masuk ke panel";
+adminElements.loginForm.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    handleAdminLogin();
+  }
 });
+
+adminElements.loginForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+});
+
+// Bersihkan form login saat pengguna menekan "Kembali ke kedai" agar browser tidak memicu Save password
+document
+  .querySelector("#admin-login-view .admin-login-back")
+  ?.addEventListener(
+    "click",
+    () => {
+      adminElements.loginForm.reset();
+      clearFeedback(adminElements.loginFeedback);
+    },
+    true,
+  );
+
+// Memulihkan sesi admin jika token masih valid
+async function restoreAdminSession() {
+  if (!window.MenuApi.getToken()) return;
+
+  try {
+    const user = await window.MenuApi.me();
+
+    if (user?.role === "admin") {
+      setAuthenticated(user.name || user.username || "Admin");
+      await loadProducts(true);
+    } else {
+      window.MenuApi.clearToken();
+    }
+  } catch {
+    window.MenuApi.clearToken();
+  }
+}
+
+window.addEventListener("auth:unauthorized", () => {
+  if (document.body.classList.contains("admin-authenticated")) {
+    document.body.classList.remove("admin-authenticated");
+    setSidebarOpen(false);
+    setFeedback(
+      adminElements.loginFeedback,
+      "Sesi Anda telah berakhir. Silakan login kembali.",
+    );
+    window.showPage("admin-login");
+  }
+});
+
+restoreAdminSession();
 
 // Form tambah dan ubah menu
 adminElements.productForm.addEventListener(

@@ -4,12 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Menu;
+use App\Services\SecureStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 
 class MenuController extends Controller
 {
+    private const IMAGE_RULES = 'nullable|file|image|mimes:jpg,jpeg,png,webp|mimetypes:image/jpeg,image/png,image/webp|max:5120|dimensions:max_width=4096,max_height=4096';
+
+    public function __construct(private readonly SecureStorageService $storage)
+    {
+    }
+
     // 1. Menampilkan seluruh menu
     public function index()
     {
@@ -18,11 +25,11 @@ class MenuController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Data menu berhasil diambil.',
-            'data' => $menus
+            'data' => $menus,
         ], 200);
     }
 
-    // 2. Menambahkan menu baru
+    // 2. Menambahkan menu baru (Admin)
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -30,7 +37,7 @@ class MenuController extends Controller
             'name' => 'required|string|max:255',
             'description' => 'nullable|string',
             'price' => 'required|numeric|min:0',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'image' => self::IMAGE_RULES,
             'label' => 'nullable|string|max:255',
             'status' => 'required|in:active,habis',
         ]);
@@ -39,16 +46,21 @@ class MenuController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Validasi gagal.',
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
         $data = $validator->validated();
 
-        // Menyimpan gambar ke storage Laravel
         if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')
-                ->store('menus', 'public');
+            try {
+                $data['image'] = $this->storage->storeMenuImage($request->file('image'));
+            } catch (InvalidArgumentException $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ], 422);
+            }
         }
 
         $menu = Menu::create($data);
@@ -56,7 +68,7 @@ class MenuController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Menu berhasil ditambahkan.',
-            'data' => $menu->load('category')
+            'data' => $menu->load('category'),
         ], 201);
     }
 
@@ -65,28 +77,28 @@ class MenuController extends Controller
     {
         $menu = Menu::with('category')->find($id);
 
-        if (!$menu) {
+        if (! $menu) {
             return response()->json([
                 'success' => false,
-                'message' => 'Menu tidak ditemukan.'
+                'message' => 'Menu tidak ditemukan.',
             ], 404);
         }
 
         return response()->json([
             'success' => true,
-            'data' => $menu
+            'data' => $menu,
         ], 200);
     }
 
-    // 4. Mengubah data menu
+    // 4. Mengubah data menu (Admin)
     public function update(Request $request, string $id)
     {
         $menu = Menu::find($id);
 
-        if (!$menu) {
+        if (! $menu) {
             return response()->json([
                 'success' => false,
-                'message' => 'Menu tidak ditemukan.'
+                'message' => 'Menu tidak ditemukan.',
             ], 404);
         }
 
@@ -95,7 +107,7 @@ class MenuController extends Controller
             'name' => 'sometimes|required|string|max:255',
             'description' => 'nullable|string',
             'price' => 'sometimes|required|numeric|min:0',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
+            'image' => self::IMAGE_RULES,
             'label' => 'nullable|string|max:255',
             'status' => 'sometimes|required|in:active,habis',
         ]);
@@ -104,20 +116,24 @@ class MenuController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Validasi gagal.',
-                'errors' => $validator->errors()
+                'errors' => $validator->errors(),
             ], 422);
         }
 
         $data = $validator->validated();
 
-        // Mengganti gambar jika ada file gambar baru
         if ($request->hasFile('image')) {
-            if ($menu->image && Storage::disk('public')->exists($menu->image)) {
-                Storage::disk('public')->delete($menu->image);
+            try {
+                $newPath = $this->storage->storeMenuImage($request->file('image'));
+            } catch (InvalidArgumentException $e) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ], 422);
             }
 
-            $data['image'] = $request->file('image')
-                ->store('menus', 'public');
+            $this->storage->deleteMenuImage($menu->image);
+            $data['image'] = $newPath;
         }
 
         $menu->update($data);
@@ -125,32 +141,28 @@ class MenuController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Menu berhasil diperbarui.',
-            'data' => $menu->fresh()->load('category')
+            'data' => $menu->fresh()->load('category'),
         ], 200);
     }
 
-    // 5. Menghapus menu
+    // 5. Menghapus menu (Admin)
     public function destroy(string $id)
     {
         $menu = Menu::find($id);
 
-        if (!$menu) {
+        if (! $menu) {
             return response()->json([
                 'success' => false,
-                'message' => 'Menu tidak ditemukan.'
+                'message' => 'Menu tidak ditemukan.',
             ], 404);
         }
 
-        // Menghapus file gambar jika tersimpan di storage Laravel
-        if ($menu->image && Storage::disk('public')->exists($menu->image)) {
-            Storage::disk('public')->delete($menu->image);
-        }
-
+        $this->storage->deleteMenuImage($menu->image);
         $menu->delete();
 
         return response()->json([
             'success' => true,
-            'message' => 'Menu berhasil dihapus.'
+            'message' => 'Menu berhasil dihapus.',
         ], 200);
     }
 }

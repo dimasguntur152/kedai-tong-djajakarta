@@ -544,6 +544,8 @@ setupGalleryPagination();
 updateCarouselControls();
 loadMenu();
 
+// Pastikan saat website diakses langsung selalu menampilkan halaman utama pemesanan
 if (["#admin-login", "#admin-dashboard"].includes(window.location.hash)) {
-  showPage("admin-login", false);
+  window.history.replaceState({ page: "home" }, "", "#home");
+  showPage("home", false);
 }

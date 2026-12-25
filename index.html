@@ -241,10 +241,10 @@
             <span class="admin-eyebrow">AREA STAF</span>
             <h1>Masuk Admin</h1>
             <p>Masuk untuk mengelola menu Kedai Tong Djajakarta.</p>
-            <label>Username<input name="username" type="text" required maxlength="64" autocomplete="username" /></label>
-            <label>Password<input name="password" type="password" required autocomplete="current-password" /></label>
+            <label>Email<input name="email" type="email" required maxlength="255" autocomplete="email" /></label>
+            <label>Password<span style="position: relative; display: block; width: 100%;"><input id="admin-password-input" name="password" type="text" required autocomplete="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security: disc; padding-right: 44px; width: 100%;" /><button id="admin-toggle-password" type="button" aria-label="Lihat password" aria-pressed="false" title="Lihat password" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: 0; padding: 4px; cursor: pointer; color: #6b7280; display: inline-flex; align-items: center; justify-content: center;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></span></label>
             <p class="admin-feedback hidden" id="admin-login-feedback" role="alert"></p>
-            <button class="button button-red button-full" type="submit">Login</button>
+            <button class="button button-red button-full" id="admin-login-submit" type="button">Login</button>
           </form>
         </div>
       </section>
