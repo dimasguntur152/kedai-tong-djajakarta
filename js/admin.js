@@ -611,7 +611,7 @@ async function handleAdminLogin() {
     window.setTimeout(() => {
       adminElements.loginForm.reset();
       const pwdInput = document.querySelector("#admin-password-input");
-      if (pwdInput) pwdInput.style.webkitTextSecurity = "disc";
+      if (pwdInput) pwdInput.type = "password";
     }, 0);
   } catch (error) {
     setFeedback(
@@ -631,8 +631,8 @@ document
     const toggleBtn = document.querySelector("#admin-toggle-password");
     if (!pwdInput || !toggleBtn) return;
 
-    const isHidden = pwdInput.style.webkitTextSecurity !== "none";
-    pwdInput.style.webkitTextSecurity = isHidden ? "none" : "disc";
+    const isHidden = pwdInput.type === "password";
+    pwdInput.type = isHidden ? "text" : "password";
     toggleBtn.setAttribute("aria-pressed", String(isHidden));
     toggleBtn.setAttribute(
       "aria-label",
@@ -648,6 +648,15 @@ document
 document
   .querySelector("#admin-login-submit")
   ?.addEventListener("click", handleAdminLogin);
+
+["#admin-email-input", "#admin-password-input"].forEach((selector) => {
+  const input = document.querySelector(selector);
+  if (!input) return;
+
+  const unlockInput = () => input.removeAttribute("readonly");
+  input.addEventListener("pointerdown", unlockInput);
+  input.addEventListener("focus", unlockInput);
+});
 
 adminElements.loginForm.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
@@ -667,6 +676,9 @@ document
     "click",
     () => {
       adminElements.loginForm.reset();
+      document
+        .querySelectorAll("#admin-email-input, #admin-password-input")
+        .forEach((input) => input.setAttribute("readonly", ""));
       clearFeedback(adminElements.loginFeedback);
     },
     true,
@@ -680,13 +692,26 @@ async function restoreAdminSession() {
     const user = await window.MenuApi.me();
 
     if (user?.role === "admin") {
-      setAuthenticated(user.name || user.username || "Admin");
+      setAuthenticated(user.name || user.email || "Admin");
       await loadProducts(true);
+
+      if (["#admin-login", "#admin-dashboard"].includes(window.location.hash)) {
+        window.showPage("admin-dashboard", false);
+        switchAdminTab("overview");
+      }
     } else {
       window.MenuApi.clearToken();
+      if (["#admin-login", "#admin-dashboard"].includes(window.location.hash)) {
+        window.showPage("home", false);
+      }
     }
   } catch {
     window.MenuApi.clearToken();
+    if (["#admin-login", "#admin-dashboard"].includes(window.location.hash)) {
+      window.showPage("home", false);
+    }
+  } finally {
+    document.documentElement.classList.remove("admin-restoring");
   }
 }
 

@@ -126,10 +126,18 @@ function updateCarouselControls() {
   const trackWidth = elements.carouselTrack.clientWidth;
   if (!trackWidth || !slides.length) return;
 
-  const activeIndex = Math.min(
-    Math.round(elements.carouselTrack.scrollLeft / trackWidth),
-    slides.length - 1,
-  );
+  const scrollLeft = elements.carouselTrack.scrollLeft;
+  let activeIndex = 0;
+  let smallestDistance = Infinity;
+
+  slides.forEach((slide, index) => {
+    const distance = Math.abs(slide.offsetLeft - scrollLeft);
+    if (distance < smallestDistance) {
+      smallestDistance = distance;
+      activeIndex = index;
+    }
+  });
+
   const dots = [...document.querySelectorAll("[data-carousel-to]")];
   dots.forEach((dot, index) => {
     const isActive = index === activeIndex;
@@ -141,10 +149,11 @@ function updateCarouselControls() {
 }
 
 function scrollToCarouselSlide(index) {
-  const slideCount = document.querySelectorAll(".carousel-slide").length;
-  const targetIndex = Math.min(Math.max(index, 0), slideCount - 1);
+  const slides = [...document.querySelectorAll(".carousel-slide")];
+  if (!slides.length) return;
+  const targetIndex = Math.min(Math.max(index, 0), slides.length - 1);
   elements.carouselTrack.scrollTo({
-    left: targetIndex * elements.carouselTrack.clientWidth,
+    left: slides[targetIndex].offsetLeft,
     behavior: "smooth",
   });
 }
@@ -544,8 +553,11 @@ setupGalleryPagination();
 updateCarouselControls();
 loadMenu();
 
-// Pastikan saat website diakses langsung selalu menampilkan halaman utama pemesanan
-if (["#admin-login", "#admin-dashboard"].includes(window.location.hash)) {
+// Pastikan saat website diakses tanpa sesi admin selalu menampilkan halaman utama pemesanan
+if (
+  ["#admin-login", "#admin-dashboard"].includes(window.location.hash) &&
+  !window.MenuApi?.getToken()
+) {
   window.history.replaceState({ page: "home" }, "", "#home");
   showPage("home", false);
 }

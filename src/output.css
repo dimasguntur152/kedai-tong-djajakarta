@@ -185,14 +185,16 @@
   color-scheme: light;
   --cream: #ffffff;
   --paper: #ffffff;
-  --butter: #ffcf24;
+  --butter: #f59e0b;
+  --butter-gradient: linear-gradient(135deg, #ffd27d 0%, #f59e0b 52%, #e07006 100%);
+  --butter-hover: linear-gradient(135deg, #ffca62 0%, #ea8c06 52%, #cc5e04 100%);
   --red: #c8101e;
   --red-dark: #980b16;
   --ink: #26231f;
   --muted: #6b6257;
   --line: #e6e1d8;
-  --serif: Georgia, "Times New Roman", serif;
-  font-family: "Segoe UI", Arial, sans-serif;
+  --serif: "Fraunces", Georgia, "Times New Roman", serif;
+  font-family: "Fraunces", "Segoe UI", Arial, sans-serif;
   color: var(--ink);
   background: var(--cream);
   font-synthesis: none;
@@ -227,7 +229,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   outline: 3px solid var(--red);
   outline-offset: 3px;
 }
-.hidden {
+.hidden,
+.admin-restoring #home-view,
+.admin-restoring .site-header {
   display: none !important;
 }
 .section-wrap {
@@ -418,8 +422,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .carousel-track {
   display: flex;
+  gap: 16px;
   width: 100%;
   aspect-ratio: 16 / 9;
+  border-radius: 22px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -436,14 +442,20 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   height: 100%;
   aspect-ratio: 16 / 9;
   min-width: 0;
+  border-radius: 22px;
   overflow: hidden;
   scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.carousel-slide:not(.banner-slide) {
+  background: var(--red);
+  color: #ffffff;
 }
 .carousel-slide:not(.banner-slide)::before {
   position: absolute;
   z-index: 0;
   inset: 10px;
-  border: 1px dashed rgb(38 35 31 / 20%);
+  border: 1px dashed rgb(255 255 255 / 35%);
   border-radius: 14px;
   content: "";
   pointer-events: none;
@@ -495,7 +507,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .carousel-dot.active {
   width: 23px;
-  background: var(--butter);
+  background: var(--butter-gradient);
   box-shadow: inset 0 0 0 1px var(--ink);
 }
 .menu-heading h2, .secondary-inner h1 {
@@ -513,7 +525,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .gallery-heading h2 {
   margin: 0;
-  color: var(--ink);
+  color: #ffffff;
   font-family: var(--serif);
   font-size: clamp(22px, 3.8vw, 46px);
   font-weight: 500;
@@ -521,7 +533,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   letter-spacing: -0.035em;
 }
 .gallery-heading h2 em {
-  color: var(--red);
+  color: var(--butter);
+  background: var(--butter-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   font-weight: 500;
 }
 .button {
@@ -543,11 +559,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   box-shadow: 3px 3px 0 var(--ink);
 }
 .button-red {
-  background: var(--butter);
+  background: var(--butter-gradient);
   color: var(--ink);
 }
 .button-red:hover {
-  background: #f0bb00;
+  background: var(--butter-hover);
 }
 .section-kicker {
   display: flex;
@@ -570,8 +586,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .about-layout h2 {
   margin: 0;
-  color: var(--red);
-  font-family: "Segoe UI", Arial, sans-serif;
+  color: #ffffff;
+  font-family: var(--serif);
   font-size: clamp(14px, 3.8vw, 44px);
   font-weight: 800;
   line-height: 1.12;
@@ -579,7 +595,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   text-align: center;
 }
 .about-layout h2 em {
-  color: inherit;
+  color: var(--butter);
+  background: var(--butter-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   font-style: normal;
   font-weight: inherit;
 }
@@ -590,7 +610,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .about-copy p {
   margin: 0 0 clamp(4px, 1vw, 12px);
-  color: #6f6558;
+  color: rgb(255 255 255 / 92%);
   font-size: clamp(11px, 1.35vw, 14px);
   line-height: 1.65;
   text-align: center;
@@ -628,7 +648,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .social-slide {
   align-items: center;
-  background: var(--paper);
+  background: var(--red);
   text-align: center;
 }
 .social-heading {
@@ -643,8 +663,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .social-heading h2 {
   margin: 0;
-  color: var(--ink);
-  font-family: "Segoe UI", Arial, sans-serif;
+  color: #ffffff;
+  font-family: var(--serif);
   font-size: clamp(16px, 3.6vw, 42px);
   font-weight: 800;
   line-height: 1.12;
@@ -653,14 +673,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .social-heading h2 em {
   display: inline-block;
-  color: var(--red);
+  color: var(--butter);
+  background: var(--butter-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   font-style: italic;
   font-weight: 800;
 }
 .social-heading > p {
   max-width: 100%;
   margin: 0;
-  color: var(--muted);
+  color: rgb(255 255 255 / 92%);
   font-size: clamp(8.5px, 1.3vw, 13px);
   line-height: 1.45;
   text-align: center;
@@ -682,26 +706,40 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   gap: clamp(6px, 1.2vw, 12px);
   min-height: clamp(72px, 15vw, 180px);
   padding: clamp(12px, 2.4vw, 28px) clamp(12px, 2vw, 24px);
-  border: 1px solid var(--line);
+  border: 1px solid rgb(255 255 255 / 25%);
   border-radius: clamp(12px, 1.8vw, 18px);
   background: var(--paper);
+  color: var(--ink);
   text-align: center;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .social-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 12px 24px rgb(41 35 29 / 8%);
+  box-shadow: 0 12px 24px rgb(41 35 29 / 14%);
 }
 .social-symbol {
   display: grid;
-  width: clamp(28px, 4.2vw, 50px);
-  height: clamp(28px, 4.2vw, 50px);
+  width: clamp(32px, 4.4vw, 52px);
+  height: clamp(32px, 4.4vw, 52px);
   flex: 0 0 auto;
   place-items: center;
-  border-radius: clamp(8px, 1.2vw, 14px);
+  border-radius: clamp(10px, 1.4vw, 16px);
   background: var(--red);
   color: white;
   font-size: clamp(15px, 2.2vw, 24px);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 12%);
+}
+.instagram-card .social-symbol {
+  background: linear-gradient(135deg, #f58529 0%, #dd2a7b 52%, #8134af 100%);
+}
+.tiktok-card .social-symbol {
+  background: linear-gradient(135deg, #18181b 0%, #27272a 100%);
+}
+.social-card small {
+  color: var(--muted);
+}
+.social-card strong {
+  color: var(--ink);
 }
 .social-card > span:nth-child(2) {
   display: flex;
@@ -759,7 +797,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   height: 100%;
   min-height: 0;
   border-radius: 14px;
-  background: var(--butter);
+  background: var(--butter-gradient);
   object-fit: cover;
 }
 .gallery-nav {
@@ -775,9 +813,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   width: 32px;
   height: 32px;
   place-items: center;
-  border: 1px solid var(--ink);
+  border: 1px solid #ffffff;
   border-radius: 50%;
-  background: var(--paper);
+  background: #ffffff;
   color: var(--red);
   cursor: pointer;
   font-size: 15px;
@@ -785,17 +823,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   transition: background 0.2s ease, color 0.2s ease;
 }
 .gallery-nav-button:hover:not(:disabled) {
-  background: var(--butter);
+  background: var(--butter-gradient);
+  border-color: var(--butter);
   color: var(--ink);
 }
 .gallery-nav-button:disabled {
-  border-color: var(--line);
-  color: #b5aba0;
+  border-color: rgb(255 255 255 / 35%);
+  background: rgb(255 255 255 / 20%);
+  color: rgb(255 255 255 / 60%);
   cursor: not-allowed;
 }
 .gallery-page-indicator {
   min-width: 34px;
-  color: var(--muted);
+  color: #ffffff;
   font-size: 11px;
   font-weight: 700;
   text-align: center;
@@ -873,7 +913,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .category-chip:hover, .category-chip.active {
   border-color: var(--ink);
-  background: var(--butter);
+  background: var(--butter-gradient);
   color: var(--ink);
 }
 .result-count {
@@ -917,7 +957,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   left: 17px;
   padding: 5px 8px;
   border-radius: 999px;
-  background: var(--butter);
+  background: var(--butter-gradient);
   color: var(--ink);
   font-size: 8px;
   font-weight: 800;
@@ -954,7 +994,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .product-label {
   padding: 3px 7px;
   border-radius: 999px;
-  background: var(--butter);
+  background: var(--butter-gradient);
   color: var(--ink);
   font-size: 8px;
   font-weight: 800;
@@ -1061,13 +1101,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   color: white;
 }
 .footer-bottom {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   color: white;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
-  text-align: left;
+  text-align: center;
+}
+.footer-copyright {
+  margin: 0;
+  color: white;
+  font-weight: 600;
 }
 .footer-credit-title {
   color: white;
@@ -2141,7 +2186,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   margin-inline: auto;
   padding: 10px 15px;
   border-radius: 15px;
-  background: var(--butter);
+  background: var(--butter-gradient);
   box-shadow: 4px 4px 0 var(--ink);
   color: var(--ink);
   text-align: left;
